@@ -19,6 +19,6 @@ Todas estos estudios se pueden llevar a cabo usando programas gratuítos que fun
  
 En esta página web se pretende proporcionar información sobre:
 
-1. [[Cómo manejarse en un entorno Linux/UNIX>>doc:.LinuxIntro.WebHome]]
-1. [[Introduction to R>>doc:.IntroductiontoR.WebHome]]
+1. [Introduction to Linux](https://github.com/migred/ITC2021/wiki/Introduction-to-Linux)
+1. [Introduction to R](https://github.com/migred/ITC2021/wiki/Introduction-to-R)
 1. [[Cómo determinar las poblaciones de una muestra compleja usando marcadores filogenéticos>>doc:.QIIME2.WebHome]]
