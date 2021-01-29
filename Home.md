@@ -18,7 +18,7 @@ Como se ha expuesto en la clase de introducción las plataformas de secuenciaci�
 Todas estos estudios se pueden llevar a cabo usando programas gratuítos que funcionan en sistemas operativos Linux.
  
 En esta página web se pretende proporcionar información sobre:
-
+![Ubuntu_Desktop](https://upload.wikimedia.org/wikipedia/commons/b/b4/Ubuntu_Desktop_12.10.png)
 1. [Introduction to Linux](https://github.com/migred/ITC2021/wiki/Introduction-to-Linux)
 1. [Introduction to R](https://github.com/migred/ITC2021/wiki/Introduction-to-R)
 1. [[Cómo determinar las poblaciones de una muestra compleja usando marcadores filogenéticos>>doc:.QIIME2.WebHome]]
