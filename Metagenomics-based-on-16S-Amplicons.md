@@ -134,7 +134,7 @@ We can visualise the results by running the following commands:
       --m-input-file stats.qza \
       --o-visualization stats.qzv
 
-   qiime feature-table summarize \
+    qiime feature-table summarize \
       --i-table table.qza \
       --o-visualization table.qzv \
       --m-sample-metadata-file metadata
