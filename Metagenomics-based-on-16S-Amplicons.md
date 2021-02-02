@@ -142,3 +142,5 @@ We can visualise the results by running the following commands:
     qiime feature-table tabulate-seqs \
       --i-data rep-seqs.qza \
       --o-visualization rep-seqs.qzv
+
+But instead of using this commands I prefer to run DADA2 in  R from the very beginning so we are going to follow the protocolo you can find in this file 
