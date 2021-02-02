@@ -90,3 +90,55 @@ Each sample is usually associated with experimental metadata (e.g. treatment, re
     SRR7265285	46541724	29150348	26-Aug-2016	Greenhouse	Pot	Rhizosphere	Soybean	DRT_03	DRT	For	ForCV203	Illumina MiSeq	36.01 N 85.12 W	For_CV2_3_S59_L001_R1_001	PAIRED	PCR	METAGENOMIC	plant metagenome	CV2_03	SRP149820	PRJNA474716	SAMN09371364	SRX4169395
 
 As you can see the first column is called #SampleID (# is optional) which is the term used to name the samples. And the rest of the columns indicate the different metadata. It is essential that this file has a suitable format. For that reason the QIIME 2 platform has developed a plugin called Keemei (https://keemei.qiime2.org/) that allows the use of Google Sheets to generate metadata files. Optionally you can use any spreadsheet program to generate the table and export it to text format using tabulators as a column marker.
+
+## ASVs determination using DADA2
+
+DADA2 is an R package designed to determine ASVs using the following steps.
+1. Quality analysis to know the clipping threshold
+1. Sequence filtering and trimming. It is convenient to ensure that the Paired End reads overlap at least 12 nucleotides and that the quality of the read does not fall below 25. Also, to avoid problems in the determination of chimeras it is convenient to eliminate the first nucleotides as they will normally correspond to the primers that have been used in the 16S amplification.
+1. Determination of the error pattern. As mentioned above, DADA will differentiate sequences that differ by only one nucleotide as different ASVs. Therefore, it is convenient to train the algorithm with a percentage of the reads to determine the variations by transition (changes of a purine nucleotide for another purine) or by transversion (a purine base for another pyrimidine base or vice versa) depending on the quality of the sequence.
+1. Determination of reads with distinctive sequences
+1. Paired-ends joining (so far we have analysed Forward and Reverse sequences separately).
+1. Elimination of chimeras. Chimeric sequences are identified if they can be exactly reconstructed by combining a left and a right segment from two more abundant "parent" sequences (this is why it is important to remove the oligonucleotides from the primers, to avoid false positives).
+
+All these steps are executed in QIIME2 with a single command:
+
+    qiime dada2 denoise-paired \
+      --i-demultiplexed-seqs paired-end-demux.qza \
+      --p-trim-left-f 23 \
+      --p-trunc-len-f 265 \
+      --p-trim-left-r 21 \
+      --p-trunc-len-r 220 \
+      --o-representative-sequences rep-seqs.qza \
+      --o-table table.qza \
+      --o-denoising-stats stats.qza \
+      --p-n-threads 2 \
+      --p-n-reads-learn 15000
+
+Where:
+
+* --i-demultiplexed-seqs paired-end-demux.qza: artifact name with sequences.
+* --p-trim-left-f 23: number of nucleotides to be trimmed by 5' in Forward reads
+* --p-trunc-len-f 265: position from which we trim the Forward reads
+* --p-trim-left-r 21: number of nucleotides to be trimmed by 5' in the Reverse reads
+* --p-trunc-len-r 220: position from which to trim the Reverse reads
+* --o-representative-sequences rep-seqs.qza: name of the output file where the sequences of each ASV are stored
+* --o-table table.qza: name of the output file name of the table where the abundance of each ASV per sample is stored
+* --o-denoising-stats stats.qza: name of the output file of the table where the information about the evolution of the process is stored
+* --p-n-threads 2: number of processes that can run in parallel
+* --p-n-reads-learn 15000: number of sequences that will be used to determine the error rate (the higher the number, the better the model but the longer the computation time, 25% of the total number of sequences may be enough).
+
+We can visualise the results by running the following commands:
+
+    qiime metadata tabulate \
+      --m-input-file stats.qza \
+      --o-visualization stats.qzv
+
+   qiime feature-table summarize \
+      --i-table table.qza \
+      --o-visualization table.qzv \
+      --m-sample-metadata-file metadata
+
+    qiime feature-table tabulate-seqs \
+      --i-data rep-seqs.qza \
+      --o-visualization rep-seqs.qzv
