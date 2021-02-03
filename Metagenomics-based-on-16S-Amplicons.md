@@ -359,3 +359,10 @@ The assignment table can be exported to a tabular file (taxonomy.tsv) in which t
 
 However, what we are interested in is knowing the abundance of each ASV in each case and having a graph that represents it (it is important to indicate the metadata file so that each ASV can be grouped in the corresponding sample).
 
+    qiime taxa barplot --i-table table.qza \
+                       --i-taxonomy taxa/classification.qza \
+                       --m-metadata-file metadata \
+                       --o-visualization taxa/taxa_barplot.qzv
+
+When viewing the file taxa/taxa_barplot.qzv, the following screen is displayed
+
