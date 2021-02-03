@@ -381,3 +381,38 @@ We will be able to change at will:
    * Level 7: Species
 * Sort the samples against the abundance of a taxon or by the different metadata we have entered in the metadata.txt file.
 * Change colour palettes (though the number of colours are few)
+
+However, the graph shows the proportion of ASVs for all samples but we can group by the categories we have set in the Metadata file. For example we can group against the plant variable:
+
+    qiime feature-table group --i-table table.qza \
+                              --p-axis sample \
+                              --p-mode sum \
+                              --m-metadata-file metadata \
+                              --m-metadata-column Plant \
+                              --o-grouped-table table_filt_Plant.qza
+
+With --p-mode we choose the mode of grouping the samples.
+
+* sum will sum the frequencies across all samples or features within a group
+* mean-ceiling will take the ceiling of the mean of these frequencies
+* median-ceiling will take the ceiling of the median of these frequencies
+
+We can plot the result. But now the SampleID is not the SRR file but the content of Plant column, ('Bulk' , 'DRT', Fresh', 'SOJ'). Let's prepare a new metadata file (metadataPlant) containing just those #SampleID. Once we have it we can run the command to plot the result.
+
+    qiime taxa barplot --i-table table_filt_Plant.qza \
+                       --i-taxonomy taxa/classification.qza \
+                       --m-metadata-file metadataPlant \
+                       --o-visualization taxa/taxa_barplot_Plant.qzv
+
+## Study of the Diversity   
+
+In an indirect way, we have already visualised the variations in the diversity of the samples, but by means of a qiime taxa barplot, though we do not have the statistical values that can tell us if the differences are significant. To obtain a statistical value of the diversity of the samples in the study, we have to take into account two concepts:
+
+* Alpha diversity: this refers to the variation of populations within each sample. We can use it as an indicator to determine if the depth of the study (see number of reads obtained) covers all the taxa in the sample.
+* Beta Diversity: refers to the variation in populations between samples. It can be used to determine if samples are very similar, or if population differences are significant.
+
+### Rarefaction curves
+
+The depth or number of reads in a sample does not necessarily represent the entire biodiversity of a sample. To determine the degree of representability, several tests can be performed. One of them is the rarefaction test, in which random samples are taken from an experiment by modifying the depth to determine the number of ASVs that appear. There are three scenarios
+
+
