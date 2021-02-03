@@ -144,3 +144,71 @@ We can visualise the results by running the following commands:
       --o-visualization rep-seqs.qzv
 
 But instead of using this commands I prefer to run DADA2 in  R from the very beginning so we are going to follow the protocol you can find in this file [dada.rmd](https://github.com/migred/ITC2021/blob/main/qiime2/dada.rmd)
+
+## Importing data from DADA output into QIIME2
+
+As output of the script in R we get three files:
+
+1. rep-seqs.fna: containing the nucleotide sequences of each ASV
+1. seqtab-nochim: table containing the abundance of ASVs in each sample
+1. stats.txt: a log table showing how the reads have been filtered in each step
+
+To follow with the analysis we must convert the sequences file and the abundance file in artifact files so that we can use them in QIIME2. To convert the sequences we have to use the command qiime tools import (don't forget to activate qiime2 environment in terminal):
+
+    qiime tools import \
+          --input-path rep-seqs.fna \
+          --type 'FeatureData[Sequence]' \
+          --output-path rep-seqs.qza
+
+As we are introducing ASV sequences the --type argument must be 'FeatureData[Sequence]'.
+
+Before importing the table of ASVs we have to modify a little bit the file.
+  
+    echo -n "#OTU Table" | cat - seqtab-nochim.txt > biom-table.txt
+
+With this pipe we send to the standar input a line containing "#OTU Table", then we add the content of seqtab-nochim.txt and finally we save it as biom-table.txt. Use the command head to compare seqtab-nochim.txt and biom-table.txt
+
+TTables, especially those containing large amounts of data, are not easily interpretable by computers. To speed up access to them and quick retrieval of data, we have to index them. Biom type files are just that, small databases where the abundance data of each ASV in each sample is organised. Let's convert our table into such a file using the biom command.
+
+     biom convert -i biom-table.txt -o table.biom --table-type="OTU table" --to-hdf5
+
+As output we get the file table.biom with the information organized for QIIME2. I know that I am using "OTU table" instead of "ASV table" but it is a standard. 
+
+Now we are in conditions to import our ASVs table into QIIME2.
+    
+    qiime tools import \
+          --input-path table.biom \
+          --type 'FeatureTable[Frequency]' \
+          --input-format BIOMV210Format \
+          --output-path table.qza
+
+In this case in the --type argument we are indicating the nature of the date (a frequency table). Here feature is a synonym for ASV.
+
+Once we have the artifact we can get the visualizaton files using the command qiime feature-table.
+
+    qiime feature-table summarize \
+          --i-table table.qza \
+          --o-visualization table.qzv \
+          --m-sample-metadata-file metadata
+
+    qiime feature-table tabulate-seqs \
+          --i-data rep-seqs.qza \
+          --o-visualization rep-seqs.qzv
+
+For the ASVs table we have to introduce as argument the metadata file so QIIME2 can separate properly the ASV among samples. Let's have a look to table.qzv and rep-seqs.qzv.
+
+## Removal of singletons and low-frequency ASVs (optional)
+
+Based on the above visualisation, a threshold can be set to determine how frequent an ASV has to be (and optionally how many samples must have the ASV) to keep it from the results tables. One of the possible options would be to eliminate those ASVs that have a frequency below 0.1% of the mean depth. This threshold would exclude those ASVs that are due to Illumina sequencing errors (0.1% of reads). To calculate the threshold, find the mean frequency per sample, multiply that value by 0.001 and round the result. For instance, if the average frequency is 7206 reads and the cut-off would be 7. 
+
+To filter the table we are using the command qiime feature-table filter-features:
+
+    qiime feature-table filter-features --i-tabletable.qza \
+                                        --p-min-frequency 7 \
+                                        --p-min-samples 1 \
+                                        --o-filtered-table table_filt.qza
+
+In --p-min-frequency we must introduce our threshold and in --p-min-samples we introduce the minimum number of samples that a feature must be                       observed in to be retained (if we shift the value to 2 we can remove singletons).
+
+Since the nucleotide sequences of the ASVs are in another artefact (rep-seqs.qza) it is appropriate to exclude low frequency ASVs from the representative sequences file.
+
