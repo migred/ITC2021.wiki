@@ -212,3 +212,150 @@ In --p-min-frequency we must introduce our threshold and in --p-min-samples we i
 
 Since the nucleotide sequences of the ASVs are in another artefact (rep-seqs.qza) it is appropriate to exclude low frequency ASVs from the representative sequences file.
 
+    qiime feature-table filter-seqs --i-data rep-seqs.qza \
+                                    --i-table table_filt.qza \
+                                    --o-filtered-data rep-seqs_filt.qza
+
+We can generate a new visualization file of the table running the following qiime feature-table summarize:
+
+    qiime feature-table summarize \
+          --i-table table_filt.qza \
+          --o-visualization table_filt_summary.qzv
+
+## Phylogenetic distances determination using MAFFT and FastTree
+
+To get an idea of the similarity/dissimilarity of the ASVs to each other, we aligned the representative sequences using the MAFFT algorithm for alignment and FastTree to build the phylogenetic tree. We have to use the command qiime phylogeny align-to-tree-mafft-fasttree 
+
+    qiime phylogeny align-to-tree-mafft-fasttree \
+                    --i-sequences rep-seqs.qza \
+                    --o-alignment aligned-rep-seqs.qza \
+                    --o-masked-alignment masked-aligned-rep-seqs.qza \
+                    --o-tree unrooted-tree.qza \
+                    --o-rooted-tree rooted-tree.qza
+
+Being:
+
+* --i-sequences rep-seqs.qza: file with the sequences of the ASVs.
+* --o-alignment aligned-rep-seqs.qza: output file with the aligned sequences
++ --o-masked-alignment masked-aligned-rep-seqs.qza: In the 16S alignments, hypervariable regions can appear that lead to noise in the analysis. With this parameter we set the output file of the masked sequences.
+* --o-tree unrooted-tree.qza: output file with the calculated tree (without root)
++ --o-rooted-tree rooted-tree.qza: output file of the rooted tree. One way to add a root to the tree is to set it to the branch with the largest tip-to-tip (midpoint of the largest tip-to-tip). 
+
+This rooted-tree.qza is the artifact we need to run the diversity analyses.
+
+## Taxonomic assignment
+
+At this moment we have the reads grouped as ASVs and this can give us information on population diversity, but what interests us is to also know the taxonomic assignment of each ASV. In order to do this, we carry out the following steps.
+
+### How to get taxonomic databases 
+
+Depending on the amplicon we are using we need a database of sequences and their corresponding taxonomic assignations. The most common sources are found in:
+
+1. Unite database (https://unite.ut.ee):a database and sequence management environment centered on the eukaryotic nuclear ribosomal ITS region. This database is the preferred when analysing fungi.
+1. Silva database (https://www.arb-silva.de): provides a dataset of aligned small (16S/18S) and large subunit (23S/28S) ribosomal RNA sequences for all thre domains of life (Bacteria, Archaea and Eukarya). Current version is 138.1 but since 132 the tree of life in this database has been arranged to fit the new knowledge coming from genome comparisons, so certain taxons have changed. For example, Burkholderia formerly in beta-proteobacteria is found in gamma-proteobacteria. Thus, results have to be revised in order to arcertain those changes.
+
+Additional information on databases can be found in QIIME2 page https://docs.qiime2.org/2020.11/data-resources/ 
+
+Last SILVA version for QIIME2 is 132 and can be obtained in https://www.arb-silva.de/no_cache/download/archive/qiime/, but a new plugin (RESCRIPt)has been developed to get the last versions and generate the corresponding artifacts (https://forum.qiime2.org/t/processing-filtering-and-evaluating-reference-sequence-data-with-rescript/15494#heading--second-header).
+
+---
+
+**To install rescript within qiime2 environment run the following commands (see https://github.com/bokulich-lab/RESCRIPt)**
+
+    conda install -c conda-forge -c bioconda -c qiime2 -c defaults xmltodict
+    pip install git+https://github.com/bokulich-lab/RESCRIPt.git
+
+---
+
+We must first get the database, in this case v. 138 SSURef_NR99 (99% homology)
+
+qiime rescript get-silva-data \
+    --p-version '138' \
+    --p-target 'SSURef_NR99' \
+    --p-include-species-labels \
+    --o-silva-sequences silva-138-ssu-nr99-seqs.qza \
+    --o-silva-taxonomy silva-138-ssu-nr99-tax.qza
+
+Now we must remove sequences containing ambiguous bases.
+
+qiime rescript cull-seqs \
+      --i-sequences silva-138-ssu-nr99-seqs.qza \
+      --o-clean-sequences silva-138-ssu-nr99-seqs-cleaned.qza
+
+SILVA database contain partial sequences of the SSU, but depending on the Kingdom the length of 'good' sequences can vary. To remove small and unuseful sequences we can filter them according to their taxon with the following command that will remove rRNA gene sequences that do not meet the following criteria: Archaea (16S) >= 900 bp, Bacteria (16S) >= 1200 bp, and any Eukaryota (18S) >= 1400 bp.
+ 
+    qiime rescript filter-seqs-length-by-taxon \
+          --i-sequences silva-138-ssu-nr99-seqs-cleaned.qza \
+          --i-taxonomy silva-138-ssu-nr99-tax.qza \
+          --p-labels Archaea Bacteria Eukaryota \
+          --p-min-lens 900 1200 1400 \
+          --o-filtered-seqs silva-138-ssu-nr99-seqs-filt.qza \
+          --o-discarded-seqs silva-138-ssu-nr99-seqs-discard.qza
+
+Finally, SILVA can contain identical sequences but with different taxonomy that should be dereplicated to avoid ambigous assignation. I recommend to read the consideration on dereplication in https://forum.qiime2.org/t/processing-filtering-and-evaluating-the-silva-database-and-other-reference-sequence-data-with-rescript/15494#heading--second-header.
+
+    qiime rescript dereplicate \
+          --i-sequences silva-138-ssu-nr99-seqs-filt.qza  \
+          --i-taxa silva-138-ssu-nr99-tax.qza \
+          --p-rank-handles 'silva' \
+          --p-mode 'uniq' \
+          --o-dereplicated-sequences silva-138-ssu-nr99-seqs-derep-uniq.qza \
+          --o-dereplicated-taxa silva-138-ssu-nr99-tax-derep-uniq.qza
+
+silva-138-ssu-nr99-seqs-derep-uniq.qza and silva-138-ssu-nr99-tax-derep-uniq.qza will be equivalent to the 85_otus.qza and ref-taxonomy.qza we are using below.
+
+### Assignment database training
+
+For this session we are going to use a small database in order to accelerate the taxonomic assignment process in the workshop. In particular we are going to use the Greegenes database at 85% (the sequences are grouped to a homology of 85%). The most appropriate would have been to use the 99% SILVA database. 
+
+We import the information into the corresponding artifacts. First the sequences as FeatureData[Sequence].
+
+    qiime tools import \
+          --type 'FeatureData[Sequence]' \
+          --input-path 85_otus.fasta \
+          --output-path 85_otus.qza
+
+Then the taxonomic assignment data as FeatureData[Taxonomy].
+
+    qiime tools import \
+         --type 'FeatureData[Taxonomy]' \
+         --input-format HeaderlessTSVTaxonomyFormat \
+         --input-path 85_otu_taxonomy.txt \
+         --output-path ref-taxonomy.qza
+
+The database consists of complete marker sequences, in this case the 16S sequence of ribosomal RNA. However, the amplicons only cover a small fraction of the size of the gene. In order to avoid errors in the assignment, we will train our classifier to contain only the part of the sequence we have amplified. In our tutorial dataset, primers 341F (5′-CCTACGGGGGNGGCWGCAG-3′) and 785R (5′-GACTACHVGGGTATCTAATCC-3′) that amplify the V3-V4 region (about 440 nucleotides long) have been used. Therefore, we will extract from the sequencing artefact the corresponding region with the following command.
+
+qiime feature-classifier extract-reads \
+      --i-sequences 85_otus.qza \
+      --p-f-primer CCTACGGGNGGCWGCAG \
+      --p-r-primer GACTACHVGGGTATCTAATCC \
+      --p-min-length 100 \
+      --p-max-length 490 \
+      --o-reads ref-seqs.qza
+
+As output, we will have ref-seqs.qza containing the sequences from 85_otus.qza that can be amplified using those primers allowing a length range from 100 to 490 nts.
+
+We can now generate the final classifier, in which we associate the trimmed database sequences with their corresponding taxonomic assignment using qiime feature-classifier fit-classifier-naive-bayes command. This step is taking some time as we are training a statistically robust model that will be able to predict the taxonomic assignation for an ASV.
+
+    qiime feature-classifier fit-classifier-naive-bayes \
+          --i-reference-reads ref-seqs.qza \
+          --i-reference-taxonomy ref-taxonomy.qza \
+          --o-classifier classifier.qza
+
+### Taxonomic assignation
+
+With our classifier already generated, we proceed to do the taxonomic assignment of the representative sequences of each ASV. The information will be stored in the taxa directory in the classification.qza artefact file.
+
+    qiime feature-classifier classify-sklearn --i-reads rep-seqs.qza \
+                                              --i-classifier classifier.qza \
+                                              --p-n-jobs 2 \
+                                              --output-dir taxa
+
+A value of two in --p-n-jobs indicates the system to parralelize the process so 2 ASVs can be analised at the same time.
+
+The assignment table can be exported to a tabular file (taxonomy.tsv) in which there is a column with the identifier of each ASV, another column with the corresponding taxonomic assignment and a last one in which the degree of confidence of the assignment is reflected (the closer to 1 the better). To do this, we execute the following command:
+
+    qiime tools export --input-path taxa/classification.qza --output-path taxa
+
+However, what we are interested in is knowing the abundance of each ASV in each case and having a graph that represents it (it is important to indicate the metadata file so that each ASV can be grouped in the corresponding sample).
+
