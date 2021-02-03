@@ -366,3 +366,18 @@ However, what we are interested in is knowing the abundance of each ASV in each 
 
 When viewing the file taxa/taxa_barplot.qzv, the following screen is displayed
 
+
+![](https://github.com/migred/ITC2021/blob/main/images/barplot.png)
+
+We will be able to change at will:
+
+* The taxonomic level of representation (those assignments that cannot be resolved across taxa will appear as _ in the unresolved taxon):
+   * Level 1: Kingdom
+   * Level 2: Phylum
+   * Level 3: Class
+   * Level 4: Order
+   * Level 5: Family
+   * Level 6: Genus
+   * Level 7: Species
+* Sort the samples against the abundance of a taxon or by the different metadata we have entered in the metadata.txt file.
+* Change colour palettes (though the number of colours are few)
