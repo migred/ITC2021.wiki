@@ -415,4 +415,29 @@ In an indirect way, we have already visualised the variations in the diversity o
 
 The depth or number of reads in a sample does not necessarily represent the entire biodiversity of a sample. To determine the degree of representability, several tests can be performed. One of them is the rarefaction test, in which random samples are taken from an experiment by modifying the depth to determine the number of ASVs that appear. There are three scenarios
 
+![](https://github.com/migred/ITC2021/blob/main/images/curvararefaccion.png)
+Anne Schöler. Biology and Fertility of Soils. July 2017, Volume 53, Issue 5, pp 485–489
 
+With the data obtained we can plot a curve (number of reads vs. number of ASVs) that will grow as the number of reads increases. We expect this growth to stop at a point where an increase in the number of reads will no longer provide information on biodiversity. To obtain these curves we will use the following command.
+
+    qiime diversity alpha-rarefaction --i-table table.qza \
+                                      --p-max-depth 146000 \
+                                      --p-steps 20 \
+                                      --i-phylogeny rooted-tree.qza \
+                                      --m-metadata-file metadata \
+                                      --o-visualization rarefaction_curves.qzv
+
+In the --p-max-depth parameter we have to indicate the maximum depth of reads to be evaluated. Therefore we have to enter the number of reads that the most abundant sample contains.  To do this check table.qzv. With --p-steps we indicate the number of samples the command has to do. In this case as we are evaluating aroun 140000 reads, the command will count the number of ASVs each 7000 reads. 
+
+### Core Diversity determination
+
+QIIME2 has the "diversity" plugin with which most of the currently used diversity indexes can be obtained (see https://forum.qiime2.org/t/alpha-and-beta-diversity-explanations-and-commands/2282). Let's run a command with the minimum argumentsto obtain alpha indexes such as Shannon and beta indexes such as Unifrac, Jaccard...
+
+    qiime diversity core-metrics-phylogenetic --i-table table.qza \
+                                              --i-phylogeny rooted-tree.qza \
+                                              --p-sampling-depth 30000 \
+                                              --m-metadata-file metadata \
+                                              --p-n-jobs 2 \
+                                              --output-dir diversity
+
+In this case as we want to compare all the samples in the same conditions as we cannot use the reads amount in the larger sample as sampling depth value, we must use the smaller sample as reference.
