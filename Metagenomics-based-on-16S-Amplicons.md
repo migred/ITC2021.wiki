@@ -269,18 +269,18 @@ Last SILVA version for QIIME2 is 132 and can be obtained in https://www.arb-silv
 
 We must first get the database, in this case v. 138 SSURef_NR99 (99% homology)
 
-qiime rescript get-silva-data \
-    --p-version '138' \
-    --p-target 'SSURef_NR99' \
-    --p-include-species-labels \
-    --o-silva-sequences silva-138-ssu-nr99-seqs.qza \
-    --o-silva-taxonomy silva-138-ssu-nr99-tax.qza
+    qiime rescript get-silva-data \
+          --p-version '138' \
+          --p-target 'SSURef_NR99' \
+          --p-include-species-labels \
+          --o-silva-sequences silva-138-ssu-nr99-seqs.qza \
+          --o-silva-taxonomy silva-138-ssu-nr99-tax.qza
 
 Now we must remove sequences containing ambiguous bases.
 
-qiime rescript cull-seqs \
-      --i-sequences silva-138-ssu-nr99-seqs.qza \
-      --o-clean-sequences silva-138-ssu-nr99-seqs-cleaned.qza
+    qiime rescript cull-seqs \
+          --i-sequences silva-138-ssu-nr99-seqs.qza \
+          --o-clean-sequences silva-138-ssu-nr99-seqs-cleaned.qza
 
 SILVA database contain partial sequences of the SSU, but depending on the Kingdom the length of 'good' sequences can vary. To remove small and unuseful sequences we can filter them according to their taxon with the following command that will remove rRNA gene sequences that do not meet the following criteria: Archaea (16S) >= 900 bp, Bacteria (16S) >= 1200 bp, and any Eukaryota (18S) >= 1400 bp.
  
