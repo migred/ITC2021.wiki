@@ -203,7 +203,7 @@ Based on the above visualisation, a threshold can be set to determine how freque
 
 To filter the table we are using the command qiime feature-table filter-features:
 
-    qiime feature-table filter-features --i-tabletable.qza \
+    qiime feature-table filter-features --i-table table.qza \
                                         --p-min-frequency 7 \
                                         --p-min-samples 1 \
                                         --o-filtered-table table_filt.qza
