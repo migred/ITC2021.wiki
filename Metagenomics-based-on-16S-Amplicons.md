@@ -441,3 +441,32 @@ QIIME2 has the "diversity" plugin with which most of the currently used diversit
                                               --output-dir diversity
 
 In this case as we want to compare all the samples in the same conditions as we cannot use the reads amount in the larger sample as sampling depth value, we must use the smaller sample as reference.
+
+As output we will get the diversity directory wher we can find different distances tables and their corresponding representations on PCoA (Principal Coordinate Analysis) plots.
+
+If we want to check the pairwise differences among samples we can the command qiime diversity beta-group-significance visualizer as follows,
+
+    qiime diversity beta-group-significance --i-distance-matrix diversitt/unweighted_unifrac_distance_matrix.qza \
+                                            --m-metadata-file metadata \
+                                            --m-metadata-column Plant \
+                                            --o-visualization diversity/unweighted_unifrac_plant_significance.qzv
+                                            --method permanova
+                                            --p-pairwise
+
+In this case we are using as distance matrix the unweighted unifrac data and we are comparing samples by Plant column, using pairwise PERMANOVA analysis (https://en.wikipedia.org/wiki/Permutational_analysis_of_variance). Additional methods available are ANOSIM (https://en.wikipedia.org/wiki/Permutational_analysis_of_variance) and PERMDISP that is usually run wiht PERMANOVA to check whether the dissimilarities dounf in PERMANOVA were due to large within-group dispersions. Finally, there is a critical parameter to compute the p-value, --p-permutations, that is, the number of permutations. I have not included it in the command as by default is running 999 permutations, but we can increase that value to improve p-value determination. WHen describing the test in an article you must include the number of permutations, in a similar way you do when describing the bootstrap number for a phylogenetic tree.
+### What about noise?
+
+We can get no significant results in our dataset possibly due to those low abundant ASVs, let's try removing some of them ussing qiime feature-table filter-filter-deatures (see https://docs.qiime2.org/2020.11/tutorials/filtering/ for more information). We can remove all features with a total abundance (summed across all samples) of less than 10 as follows.
+
+    qiime feature-table filter-features \
+          --i-table table.qza \
+          --p-min-frequency 10 \
+          --o-filtered-table feature-frequency-filtered-table.qza
+
+---
+
+Try to repeat the diversity analyses including taxonomy plots and rarefaction curves using feature-frequency-filtered-table.qza
+
+---
+
+
