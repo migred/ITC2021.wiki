@@ -325,13 +325,13 @@ Then the taxonomic assignment data as FeatureData[Taxonomy].
 
 The database consists of complete marker sequences, in this case the 16S sequence of ribosomal RNA. However, the amplicons only cover a small fraction of the size of the gene. In order to avoid errors in the assignment, we will train our classifier to contain only the part of the sequence we have amplified. In our tutorial dataset, primers 341F (5′-CCTACGGGGGNGGCWGCAG-3′) and 785R (5′-GACTACHVGGGTATCTAATCC-3′) that amplify the V3-V4 region (about 440 nucleotides long) have been used. Therefore, we will extract from the sequencing artefact the corresponding region with the following command.
 
-qiime feature-classifier extract-reads \
-      --i-sequences 85_otus.qza \
-      --p-f-primer CCTACGGGNGGCWGCAG \
-      --p-r-primer GACTACHVGGGTATCTAATCC \
-      --p-min-length 100 \
-      --p-max-length 490 \
-      --o-reads ref-seqs.qza
+    qiime feature-classifier extract-reads \
+          --i-sequences 85_otus.qza \
+          --p-f-primer CCTACGGGNGGCWGCAG \
+          --p-r-primer GACTACHVGGGTATCTAATCC \
+          --p-min-length 100 \
+          --p-max-length 490 \
+          --o-reads ref-seqs.qza
 
 As output, we will have ref-seqs.qza containing the sequences from 85_otus.qza that can be amplified using those primers allowing a length range from 100 to 490 nts.
 
