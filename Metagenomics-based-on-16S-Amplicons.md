@@ -446,11 +446,11 @@ As output we will get the diversity directory wher we can find different distanc
 
 If we want to check the pairwise differences among samples we can the command qiime diversity beta-group-significance visualizer as follows,
 
-    qiime diversity beta-group-significance --i-distance-matrix diversitt/unweighted_unifrac_distance_matrix.qza \
+    qiime diversity beta-group-significance --i-distance-matrix diversity/weighted_unifrac_distance_matrix.qza \
                                             --m-metadata-file metadata \
                                             --m-metadata-column Plant \
-                                            --o-visualization diversity/unweighted_unifrac_plant_significance.qzv
-                                            --method permanova
+                                            --o-visualization diversity/weighted_unifrac_plant_significance.qzv \
+                                            --method permanova \
                                             --p-pairwise
 
 In this case we are using as distance matrix the unweighted unifrac data and we are comparing samples by Plant column, using pairwise PERMANOVA analysis (https://en.wikipedia.org/wiki/Permutational_analysis_of_variance). Additional methods available are ANOSIM (https://en.wikipedia.org/wiki/Permutational_analysis_of_variance) and PERMDISP that is usually run wiht PERMANOVA to check whether the dissimilarities dounf in PERMANOVA were due to large within-group dispersions. Finally, there is a critical parameter to compute the p-value, --p-permutations, that is, the number of permutations. I have not included it in the command as by default is running 999 permutations, but we can increase that value to improve p-value determination. WHen describing the test in an article you must include the number of permutations, in a similar way you do when describing the bootstrap number for a phylogenetic tree.
