@@ -437,7 +437,7 @@ QIIME2 has the "diversity" plugin with which most of the currently used diversit
                                               --i-phylogeny rooted-tree.qza \
                                               --p-sampling-depth 30000 \
                                               --m-metadata-file metadata \
-                                              --p-n-jobs 2 \
+                                              --p-n-jobs-or-threads 2 \
                                               --output-dir diversity
 
 In this case as we want to compare all the samples in the same conditions as we cannot use the reads amount in the larger sample as sampling depth value, we must use the smaller sample as reference.
